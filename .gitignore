@@ -1,0 +1,32 @@
+# Build outputs
+target/
+build/
+dist/
+*.class
+*.jar
+*.war
+
+# Local runtime data
+.env
+.env.*
+!.env.example
+data/
+vault/
+asr/
+processed_urls.txt
+processed_urls.txt.bak
+pending_urls.txt
+
+# Logs and crash dumps
+*.log
+hs_err_pid*.log
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Maven wrapper jar is downloaded by the wrapper when needed
+.mvn/wrapper/maven-wrapper.jar

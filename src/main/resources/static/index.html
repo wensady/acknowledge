@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>知识收集器</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px 36px;
+            max-width: 700px;
+            margin: 0 auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,.08);
+        }
+
+        /* ── 顶栏 ── */
+        .header { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+        h1 { font-size: 22px; color: #1a1a1a; margin: 0; font-weight: 600; }
+        .sub { color: #888; font-size: 13px; margin: 0 0 24px; }
+
+        /* ── 管理中心入口 ── */
+        .manage-btn {
+            display: flex; align-items: center; gap: 12px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white; text-decoration: none;
+            border-radius: 12px; padding: 14px 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(99,102,241,.3);
+            transition: opacity .15s;
+        }
+        .manage-btn:hover { opacity: .9; }
+        .manage-btn .label { font-weight: 600; font-size: 15px; }
+        .manage-btn .desc  { font-size: 12px; opacity: .85; margin-top: 2px; }
+
+        /* ── 平台分流卡片 ── */
+        .section-title {
+            font-size: 12px; font-weight: 600; color: #aaa;
+            text-transform: uppercase; letter-spacing: .5px;
+            margin: 0 0 10px;
+        }
+        .route-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .route-card {
+            border: 1.5px solid #e4e4e4;
+            border-radius: 12px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: border-color .15s, background .15s;
+            user-select: none;
+        }
+        .route-card:hover { border-color: #6366f1; background: #fafaff; }
+        .route-card.active {
+            border-color: #6366f1;
+            background: #f5f3ff;
+            box-shadow: 0 0 0 3px rgba(99,102,241,.1);
+        }
+        .route-card .icon { font-size: 22px; margin-bottom: 6px; }
+        .route-card .name { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+        .route-card .tags { font-size: 11px; color: #888; margin-top: 3px; line-height: 1.5; }
+
+        /* ── 操作区 ── */
+        .action-box { display: none; }
+        .action-box.visible { display: block; }
+
+        /* 直接粘贴区 */
+        label { font-size: 14px; font-weight: 500; color: #333; display: block; margin-bottom: 8px; }
+        textarea {
+            width: 100%; height: 140px;
+            border: 1.5px solid #e4e4e4; border-radius: 10px;
+            padding: 12px 14px; font-size: 13.5px; line-height: 1.8;
+            resize: vertical; font-family: 'Menlo', 'Consolas', monospace;
+            outline: none; color: #222; transition: border-color .2s;
+        }
+        textarea:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+        .btn-primary {
+            margin-top: 14px;
+            background: #6366f1; color: white;
+            border: none; padding: 12px 0;
+            font-size: 15px; border-radius: 10px;
+            cursor: pointer; width: 100%; font-weight: 500;
+            letter-spacing: .3px; transition: background .2s, transform .1s;
+        }
+        .btn-primary:hover { background: #4f46e5; }
+        .btn-primary:active { transform: scale(.99); }
+
+        /* 书签引导区 */
+        .bookmark-guide {
+            border: 1.5px solid #e4e4e4;
+            border-radius: 12px;
+            padding: 20px 22px;
+        }
+        .bm-steps {
+            font-size: 13px; color: #555; line-height: 2.2;
+            counter-reset: step;
+        }
+        .bm-step {
+            display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px;
+        }
+        .bm-step-num {
+            background: #6366f1; color: white; border-radius: 50%;
+            width: 20px; height: 20px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; margin-top: 2px;
+        }
+        .bm-step-text { flex: 1; }
+        .bm-step-text b { color: #1a1a1a; }
+        .bm-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white; text-decoration: none;
+            padding: 8px 16px; border-radius: 8px;
+            font-size: 13px; font-weight: 600;
+            box-shadow: 0 2px 8px rgba(99,102,241,.35);
+            cursor: grab; user-select: none;
+            vertical-align: middle; margin: 0 4px;
+        }
+        .bm-link:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+        .bm-notice {
+            margin-top: 12px; padding: 10px 14px;
+            background: #f0fdf4; border-radius: 8px;
+            font-size: 12px; color: #15803d; line-height: 1.7;
+        }
+
+        /* ── 工具入口 ── */
+        .tools-row { display: flex; gap: 10px; margin-top: 24px; padding-top: 20px;
+                     border-top: 1px solid #f0f0f0; flex-wrap: wrap; }
+        .tool-btn {
+            flex: 1; min-width: 180px;
+            background: #f3f4f6; color: #333;
+            border: 1.5px solid #e4e4e4; border-radius: 12px;
+            padding: 14px 16px; font-size: 13px;
+            cursor: pointer; transition: border-color .15s, background .15s;
+            text-align: left; text-decoration: none; display: block;
+        }
+        .tool-btn:hover { background: #f5f3ff; border-color: #6366f1; }
+        .tool-btn .tb-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: #1a1a1a; }
+        .tool-btn .tb-desc  { font-size: 12px; color: #888; line-height: 1.5; }
+    </style>
+</head>
+<body>
+<div class="card">
+
+    <!-- ── 顶栏 ── -->
+    <div class="header">
+        <span style="font-size:28px">📚</span>
+        <h1>知识收集器</h1>
+        <span style="margin-left:auto;background:#16a34a;width:10px;height:10px;
+              border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px #dcfce7" title="程序运行中"></span>
+    </div>
+    <p class="sub">程序运行中 · 选择来源平台，按提示操作即可</p>
+
+    <!-- ── 管理中心（置顶，最重要） ── -->
+    <a href="/manage" class="manage-btn">
+        <span style="font-size:22px">📋</span>
+        <div>
+            <div class="label">导入管理中心</div>
+            <div class="desc">查看所有已导入内容 · 在 Obsidian 打开 · 删除 / 重导</div>
+        </div>
+        <span style="margin-left:auto;font-size:18px;opacity:.7">→</span>
+    </a>
+
+    <!-- ── 平台选择 ── -->
+    <p class="section-title">选择你要导入的内容来自哪里</p>
+    <div class="route-grid">
+        <div class="route-card" onclick="selectRoute('paste')">
+            <div class="icon">🔗</div>
+            <div class="name">粘贴链接导入</div>
+            <div class="tags">微信公众号 · B 站视频 · GitHub</div>
+        </div>
+        <div class="route-card" onclick="selectRoute('bookmark')">
+            <div class="icon">🔖</div>
+            <div class="name">书签一键导入</div>
+            <div class="tags">豆瓣 · 知乎 · 小红书<br>任意网页 · 需要登录的平台</div>
+        </div>
+    </div>
+
+    <!-- ── 操作区 A：粘贴链接 ── -->
+    <div class="action-box" id="box-paste">
+        <form method="POST" action="/process">
+            <label>粘贴文章链接（每行一个）</label>
+            <textarea
+                name="urls"
+                placeholder="https://mp.weixin.qq.com/s/xxxxxx&#10;https://www.bilibili.com/video/BVxxxxxx&#10;https://github.com/用户名/仓库名"></textarea>
+            <button type="submit" class="btn-primary">▶&nbsp;&nbsp;开始导入</button>
+        </form>
+        <div style="margin-top:12px;padding:12px 14px;background:#fafafa;border-radius:8px;
+                    font-size:12.5px;color:#999;line-height:1.8">
+            ✦ 此方式支持 <b style="color:#6366f1">微信公众号</b>、<b style="color:#6366f1">B 站视频</b>、<b style="color:#6366f1">GitHub</b>（服务器直接抓取，无需登录）<br>
+            ✦ <b style="color:#6366f1">GitHub 必须用这里粘贴</b>，不要用书签（书签不认识 GitHub）<br>
+            ✦ 豆瓣 / 知乎 / 小红书 等需要登录的平台，请切换到「书签导入」<br>
+            ✦ GitHub 若提示"调用次数超限"，请在 application.properties 填 github.token（额度 60→5000 次/小时）
+        </div>
+    </div>
+
+    <!-- ── 操作区 B：书签引导 ── -->
+    <div class="action-box" id="box-bookmark">
+        <div class="bookmark-guide">
+
+            <!-- ── 书签安装区 ── -->
+            <div style="font-size:13px;font-weight:700;color:#1a1a1a;margin-bottom:4px">
+                第一步：把书签安装到浏览器（只做一次）
+            </div>
+            <div style="font-size:12px;color:#888;margin-bottom:14px">
+                安装后，在任何网页点一下就能导入——不需要切换窗口，不需要复制链接。
+            </div>
+
+            <!-- 方法切换 tabs -->
+            <div style="display:flex;gap:6px;margin-bottom:14px">
+                <button onclick="showInstallMethod('drag')" id="tab-drag"
+                    style="padding:6px 14px;border-radius:6px;border:1.5px solid #6366f1;
+                           background:#6366f1;color:white;font-size:12px;font-weight:600;cursor:pointer">
+                    📌 方法一：拖拽安装
+                </button>
+                <button onclick="showInstallMethod('manual')" id="tab-manual"
+                    style="padding:6px 14px;border-radius:6px;border:1.5px solid #e4e4e4;
+                           background:white;color:#555;font-size:12px;font-weight:600;cursor:pointer">
+                    ✏️ 方法二：手动安装
+                </button>
+            </div>
+
+            <!-- 方法一：拖拽 -->
+            <div id="method-drag">
+                <div style="background:#f8fafc;border-radius:10px;padding:16px 18px;
+                            font-size:13px;color:#333;line-height:2">
+                    <div style="margin-bottom:10px">
+                        <b style="color:#6366f1">① 先让书签栏可见</b>（如果已经可见可跳过）<br>
+                        按 <kbd style="background:#f1f1f1;border:1px solid #ccc;border-radius:4px;
+                                       padding:1px 6px;font-size:11px">Ctrl + Shift + B</kbd>
+                        显示书签栏
+                    </div>
+                    <div style="margin-bottom:12px">
+                        <b style="color:#6366f1">② 把下方紫色按钮拖到书签栏里</b><br>
+                        <span style="color:#888;font-size:12px">
+                            用鼠标按住紫色按钮不放，拖到浏览器顶部的书签栏，松开鼠标即可
+                        </span>
+                    </div>
+                    <div style="text-align:center;padding:8px 0">
+                        <a id="bm-drag-btn" class="bm-link"
+                           href="javascript:(function(){var u=location.href,t=document.title.trim(),h='',e,i;function mkd(msg,ok){var x=document.getElementById('obs-d');if(x)x.parentNode.removeChild(x);var d=document.createElement('div');d.id='obs-d';d.style.cssText='position:fixed;top:20px;right:20px;z-index:2147483647;background:'+(ok===false?'#dc2626':ok===true?'#16a34a':'#1e40af')+';color:#fff;padding:14px 22px;border-radius:12px;font:500 14px/1.5 -apple-system,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.28);max-width:340px;word-break:break-word';d.textContent=msg;document.body.appendChild(d);return d;}function rm(d){setTimeout(function(){if(d&&d.parentNode)d.parentNode.removeChild(d);},6000);}if(location.hostname==='localhost'||location.hostname==='127.0.0.1'){rm(mkd('❌ 当前是本地管理页面，无法导入。请先在浏览器里打开要保存的豆瓣/知乎等页面，再点此书签。',false));return;}if(u.indexOf('douban.com/doulist/')>=0){var items=document.querySelectorAll('.doulist-item');if(!items.length){rm(mkd('❌ 未找到豆列内容，请确认页面已完全加载（下拉滚动一下再试）',false));return;}var ps=[];var ltEl=document.querySelector('h1.doulist-title,.doulist-title,h1');if(ltEl)t=ltEl.textContent.trim().replace(/\s*[-|·—]\s*豆瓣.*/i,'');items.forEach(function(item){ps.push(item.outerHTML);});h=ps.join('\n');}else if(u.indexOf('douban.com/group/topic')>=0){e=document.querySelector('.topic-content,.topic-richtext,#topic-content,.rich-text,.article-body,#link-report,.group-topic-content');var cs=document.querySelectorAll('.comment-item,.comment,.reply-item,.comment-body');if(!e&&!cs.length){rm(mkd('❌ 未能识别豆瓣内容，请确认帖子页面已完全加载（滚动一下再试）',false));return;}var p=[];if(e)p.push(e.outerHTML);cs.forEach(function(c){p.push(c.outerHTML);});h=p.join('\n');t=t.replace(/\s*[-|·—]\s*(豆瓣|Douban).*$/i,'').trim();}else if(u.indexOf('mp.weixin.qq.com')>=0){e=document.getElementById('js_content');if(!e){rm(mkd('❌ 未找到微信正文，请确认页面已完全加载',false));return;}h=e.outerHTML;var wt=document.getElementById('activity-name');if(wt)t=wt.textContent.trim();}else if(u.indexOf('zhihu.com')>=0){e=document.querySelector('.RichText,.Post-RichTextContainer,article,[class*=%22RichText%22]');if(!e){rm(mkd('❌ 未能识别知乎内容，请确认页面已加载',false));return;}h=e.outerHTML;t=t.replace(/\s*[-|·—]\s*知乎.*$/i,'').trim();}else if(u.indexOf('douban.com')>=0&&(u.indexOf('/review/')>=0||u.indexOf('/note/')>=0||u.indexOf('/status/')>=0)){e=document.querySelector('.review-content,.article-body,.note-content,.status-saying .content,.status-article');if(!e)e=document.body;h=e.outerHTML;t=t.replace(/\s*[-|·—]\s*(豆瓣|Douban).*$/i,'').trim();}else{var ss=['article','[role=%22main%22]','main','.post-content','.article-content','.entry-content','#content','.content'];for(i=0;i<ss.length;i++){e=document.querySelector(ss[i]);if(e&&e.innerText&&e.innerText.length>300)break;e=null;}if(!e)e=document.body;h=e.outerHTML;}if(!h||h.length<100){rm(mkd('❌ 内容过短，请确认页面已完全加载',false));return;}var d=mkd('⏳ 正在导入到 Obsidian…',null);fetch('http://localhost:8080/import-page',{method:'POST',headers:{'Content-Type':'application/json;charset=utf-8'},body:JSON.stringify({url:u,title:t,html:h})}).then(function(r){return r.json();}).then(function(data){d.style.background=data.ok?'#16a34a':'#dc2626';if(data.ok){d.innerHTML='✅ 已导入：《'+(data.title||t)+'》'+(data.note?'<br><small style=%22opacity:.85%22>'+data.note+'</small>':'')+'<br><a href=%22http://localhost:8080/manage%22 target=%22_blank%22 style=%22color:#fff;font-size:12px;display:inline-block;margin-top:5px;text-decoration:underline%22>📋 查看管理中心 →</a>';}else{d.textContent='❌ '+(data.message||'导入失败');}rm(d);}).catch(function(){d.style.background='#dc2626';d.textContent='❌ 连接失败，请确认收集器正在运行（localhost:8080）';rm(d);});})();"
+                           ondragstart="this.style.opacity='.5';this.style.cursor='grabbing'"
+                           ondragend="this.style.opacity='1';this.style.cursor='grab'">
+                            📥 导入到 Obsidian
+                        </a>
+                        <div style="margin-top:8px;font-size:11px;color:#aaa">
+                            ↑ 按住这个按钮，拖到书签栏，松手
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:8px;padding:10px 14px;background:#fffbeb;border-radius:8px;
+                            font-size:12px;color:#92400e;line-height:1.7">
+                    ⚠️ 拖拽完成后，书签栏会出现「📥 导入到 Obsidian」文字。如果书签栏里出现的是当前页的标题（知识收集器），
+                    说明拖拽位置不对——需要拖到书签栏的<b>空白区域</b>，而不是已有的书签上。
+                </div>
+            </div>
+
+            <!-- 方法二：手动复制 -->
+            <div id="method-manual" style="display:none">
+                <div style="background:#f8fafc;border-radius:10px;padding:16px 18px;
+                            font-size:13px;color:#333;line-height:2">
+                    <b style="color:#6366f1">① 复制书签代码</b><br>
+                    <div style="display:flex;gap:8px;align-items:center;margin:6px 0 12px">
+                        <input id="bm-code-input" type="text" readonly
+                            style="flex:1;border:1.5px solid #e4e4e4;border-radius:8px;
+                                   padding:8px 10px;font-size:11px;font-family:monospace;
+                                   background:#fff;color:#555;outline:none"
+                            value="（点击右侧按钮获取代码）">
+                        <button onclick="copyBmCode()"
+                            style="background:#6366f1;color:white;border:none;border-radius:8px;
+                                   padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;
+                                   white-space:nowrap" id="copy-btn">
+                            复制代码
+                        </button>
+                    </div>
+                    <b style="color:#6366f1">② 打开书签管理器</b><br>
+                    按 <kbd style="background:#f1f1f1;border:1px solid #ccc;border-radius:4px;
+                                   padding:1px 6px;font-size:11px">Ctrl + Shift + O</kbd>
+                    打开书签管理器<br><br>
+                    <b style="color:#6366f1">③ 新建书签</b><br>
+                    点右上角「⋮」→「添加新书签」→ 名称填 <b>导入到 Obsidian</b>
+                    → 网址一栏<b>粘贴刚才复制的代码</b> → 保存
+                </div>
+                <div style="margin-top:8px;padding:10px 14px;background:#f0fdf4;border-radius:8px;
+                            font-size:12px;color:#15803d;line-height:1.7">
+                    ✅ 这是最稳妥的安装方式，不依赖拖拽，各浏览器均可用。
+                    代码是 javascript: 开头的，粘贴后不会打开任何网页。
+                </div>
+            </div>
+
+            <div style="height:20px"></div>
+
+            <!-- ── 每次使用 ── -->
+            <div style="font-size:13px;font-weight:700;color:#1a1a1a;margin-bottom:10px">
+                第二步：每次想导入时（就这一步）
+            </div>
+            <div class="bm-steps">
+                <div class="bm-step">
+                    <div class="bm-step-num">1</div>
+                    <div class="bm-step-text">
+                        在浏览器里打开你想保存的文章或帖子页面<br>
+                        <span style="font-size:12px;color:#888">豆瓣、知乎、小红书、微信、任意博客都行</span>
+                    </div>
+                </div>
+                <div class="bm-step">
+                    <div class="bm-step-num">2</div>
+                    <div class="bm-step-text">
+                        点书签栏里的 <b>「📥 导入到 Obsidian」</b><br>
+                        <span style="font-size:12px;color:#888">
+                            右上角弹出提示：
+                            <span style="color:#1e40af">蓝色 = 处理中</span> ·
+                            <span style="color:#15803d">绿色 = 成功</span> ·
+                            <span style="color:#dc2626">红色 = 失败原因</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bm-notice">
+                ✅ 整个过程不需要切换窗口、不需要复制链接，点一下即完成<br>
+                🔄 已删掉的笔记：在原网页再点一次书签，系统自动重新生成
+            </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <span style="background:#ede9fe;color:#6d28d9;font-size:12px;
+                  padding:3px 10px;border-radius:20px;font-weight:500">豆瓣小组帖子 + 评论</span>
+            <span style="background:#ede9fe;color:#6d28d9;font-size:12px;
+                  padding:3px 10px;border-radius:20px;font-weight:500">豆瓣书评 / 日记 / 广播</span>
+            <span style="background:#ede9fe;color:#6d28d9;font-size:12px;
+                  padding:3px 10px;border-radius:20px;font-weight:500">微信公众号</span>
+            <span style="background:#ede9fe;color:#6d28d9;font-size:12px;
+                  padding:3px 10px;border-radius:20px;font-weight:500">知乎文章 / 问答</span>
+            <span style="background:#ede9fe;color:#6d28d9;font-size:12px;
+                  padding:3px 10px;border-radius:20px;font-weight:500">小红书</span>
+            <span style="background:#ede9fe;color:#6d28d9;font-size:12px;
+                  padding:3px 10px;border-radius:20px;font-weight:500">通用博客 / 网页</span>
+        </div>
+    </div>
+
+    <!-- ── 工具入口 ── -->
+    <div class="tools-row">
+        <a href="/note-audit" class="tool-btn">
+            <div class="tb-title">🔍 笔记审计</div>
+            <div class="tb-desc">检查哪些笔记格式旧了，可批量重新导入更新</div>
+        </a>
+        <a href="/manage#tools" class="tool-btn">
+            <div class="tb-title">🔧 维护工具</div>
+            <div class="tb-desc">修复双链 · 允许重新导入 · 恢复丢失记录</div>
+        </a>
+        <a href="/changelog" class="tool-btn">
+            <div class="tb-title">📋 使用说明</div>
+            <div class="tb-desc">功能介绍 · 操作步骤 · 版本更新记录</div>
+        </a>
+    </div>
+
+</div>
+
+<script>
+// ── 平台分流选择 ──────────────────────────────────────────
+function selectRoute(type) {
+    document.querySelectorAll('.route-card').forEach(function(c) {
+        c.classList.remove('active');
+    });
+    event.currentTarget.classList.add('active');
+    document.querySelectorAll('.action-box').forEach(function(b) {
+        b.classList.remove('visible');
+    });
+    document.getElementById('box-' + type).classList.add('visible');
+}
+
+// ── 书签安装方法切换 ──────────────────────────────────────
+function showInstallMethod(m) {
+    document.getElementById('method-drag').style.display   = m === 'drag'   ? 'block' : 'none';
+    document.getElementById('method-manual').style.display = m === 'manual' ? 'block' : 'none';
+    document.getElementById('tab-drag').style.background   = m === 'drag'   ? '#6366f1' : 'white';
+    document.getElementById('tab-drag').style.color        = m === 'drag'   ? 'white'   : '#555';
+    document.getElementById('tab-drag').style.borderColor  = m === 'drag'   ? '#6366f1' : '#e4e4e4';
+    document.getElementById('tab-manual').style.background = m === 'manual' ? '#6366f1' : 'white';
+    document.getElementById('tab-manual').style.color      = m === 'manual' ? 'white'   : '#555';
+    document.getElementById('tab-manual').style.borderColor= m === 'manual' ? '#6366f1' : '#e4e4e4';
+    if (m === 'manual') {
+        var btn = document.getElementById('bm-drag-btn');
+        if (btn) document.getElementById('bm-code-input').value = btn.href;
+    }
+}
+
+// ── 复制书签代码 ──────────────────────────────────────────
+function copyBmCode() {
+    var input = document.getElementById('bm-code-input');
+    var btn   = document.getElementById('copy-btn');
+    var btn2  = document.getElementById('bm-drag-btn');
+    if (btn2) input.value = btn2.href;
+    navigator.clipboard.writeText(input.value).then(function() {
+        btn.textContent = '✅ 已复制';
+        btn.style.background = '#16a34a';
+        setTimeout(function() {
+            btn.textContent = '复制代码';
+            btn.style.background = '#6366f1';
+        }, 2500);
+    }).catch(function() {
+        input.select();
+        btn.textContent = '请手动 Ctrl+C';
+    });
+}
+</script>
+</body>
+</html>
